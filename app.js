@@ -52,13 +52,14 @@ let toastTimer;
 let doneState = {};
 let accessToken = "";
 let tokenExpires = 0;
-let sheetId = "1ufs5q9e4jghKnwqpBTPgQmByX2xRVtvq9bdnbFLxg0Y";
+const DEFAULT_SHEET_ID = "1ufs5q9e4jghKnwqpBTPgQmByX2xRVtvq9bdnbFLxg0Y";
+let sheetId = localStorage.getItem("weekly-plan-tracker:sheet-id") || DEFAULT_SHEET_ID;
 let clientId = localStorage.getItem("weekly-plan-tracker:client-id") || "";
 let writeQueue = Promise.resolve();
-const SHEET_RANGE = "'Trang tính1'!A1:B2";
+let sheetRange = "'Trang tính1'!A1:B2";
 
 function sheetUrl() {
-  return `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(sheetId)}/values/${encodeURIComponent(SHEET_RANGE)}`;
+  return `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(sheetId)}/values/${encodeURIComponent(sheetRange)}`;
 }
 
 async function sheetRequest(url, options = {}) {
@@ -83,19 +84,27 @@ function connectGoogle() {
       if (result.error) { showStatus(result.error); return; }
       accessToken = result.access_token;
       tokenExpires = Date.now() + (result.expires_in || 3600) * 1000;
-      try { await loadSheet(); showStatus("Đã kết nối Google Sheets."); }
+      try { await resolveSheetRange(); await loadSheet(); showStatus("Đã kết nối Google Sheets."); }
       catch (error) { showStatus(`Không đồng bộ được: ${error.message}`); }
     },
   });
   client.requestAccessToken();
 }
 
+async function resolveSheetRange() {
+  const metadata = await sheetRequest(`https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(sheetId)}?fields=sheets(properties(title,index))`);
+  const first = metadata.sheets?.map(({ properties }) => properties).sort((a, b) => a.index - b.index)[0];
+  if (!first?.title) throw new Error("Bảng tính chưa có trang tính.");
+  sheetRange = `'${first.title.replaceAll("'", "''")}'!A1:B2`;
+}
+
 function openClientDialog() {
   const dialog = document.querySelector("#oauth-dialog");
   const input = document.querySelector("#oauth-client-id");
   input.value = clientId;
-  dialog.showModal();
-  input.focus();
+  dialog.querySelector("#oauth-sheet-url").value = `https://docs.google.com/spreadsheets/d/${sheetId}/edit`;
+  if (!dialog.open) dialog.showModal();
+  dialog.querySelector("#oauth-sheet-url").focus();
 }
 
 function createClientDialog() {
@@ -104,10 +113,12 @@ function createClientDialog() {
   dialog.innerHTML = `
     <form id="oauth-form" method="dialog">
       <h2>Kết nối Google Sheets</h2>
+      <label for="oauth-sheet-url">Google Sheet</label>
+      <input id="oauth-sheet-url" type="url" required />
       <label for="oauth-client-id">OAuth Client ID</label>
       <input id="oauth-client-id" type="text" autocomplete="off" required
         placeholder="...apps.googleusercontent.com" />
-      <p id="oauth-error" role="alert" hidden>OAuth Client ID không hợp lệ.</p>
+      <p id="oauth-error" role="alert" hidden>URL Google Sheet hoặc OAuth Client ID không hợp lệ.</p>
       <div class="oauth-actions">
         <button type="button" id="oauth-cancel">Hủy</button>
         <button type="submit">Lưu và kết nối</button>
@@ -122,9 +133,17 @@ function createClientDialog() {
   dialog.querySelector("#oauth-form").addEventListener("submit", (event) => {
     event.preventDefault();
     const nextClient = input.value.trim();
-    if (!/^[\w.-]+\.apps\.googleusercontent\.com$/.test(nextClient)) { error.hidden = false; input.focus(); return; }
+    const sheetInput = dialog.querySelector("#oauth-sheet-url");
+    const nextSheet = sheetInput.value.trim().match(/^https:\/\/docs\.google\.com\/spreadsheets\/d\/([\w-]+)(?:\/|$)/)?.[1];
+    if (!nextSheet || !/^[\w.-]+\.apps\.googleusercontent\.com$/.test(nextClient)) {
+      error.hidden = false;
+      (nextSheet ? input : sheetInput).focus();
+      return;
+    }
     clientId = nextClient;
+    sheetId = nextSheet;
     localStorage.setItem("weekly-plan-tracker:client-id", clientId);
+    localStorage.setItem("weekly-plan-tracker:sheet-id", sheetId);
     dialog.close();
     connectGoogle();
   });
@@ -153,7 +172,7 @@ function persistSheet() {
   const values = [["plan", JSON.stringify(plan)], ["done", JSON.stringify(doneState)]];
   const targetUrl = `${sheetUrl()}?valueInputOption=RAW`;
   const operation = writeQueue.catch(() => {}).then(() => sheetRequest(targetUrl, {
-    method: "PUT", body: JSON.stringify({ range: SHEET_RANGE, majorDimension: "ROWS", values }),
+    method: "PUT", body: JSON.stringify({ range: sheetRange, majorDimension: "ROWS", values }),
   }));
   writeQueue = operation;
   return operation;
@@ -388,11 +407,10 @@ async function start() {
     }
     plan = defaultPlan;
     createClientDialog();
-    document.querySelector("#reconnect-google")?.addEventListener("click", connectGoogle);
-    document.querySelector("#connect-google")?.addEventListener("click", () => clientId ? connectGoogle() : openClientDialog());
+    document.querySelector("#reconnect-google")?.addEventListener("click", openClientDialog);
+    document.querySelector("#connect-google")?.addEventListener("click", openClientDialog);
     document.querySelector("#change-client-id")?.addEventListener("click", openClientDialog);
-    if (clientId) showStatus("Bấm Kết nối Google để tải dữ liệu.");
-    else openClientDialog();
+    openClientDialog();
   } catch (error) {
     showStatus(`Không mở được kế hoạch: ${error.message}`);
   }

@@ -226,7 +226,7 @@ button:focus-visible, a:focus-visible, label:focus-visible, input:focus-visible 
 #oauth-dialog::backdrop { background: #13251f99; }
 #oauth-dialog h2 { margin: 0 0 18px; }
 #oauth-dialog label { display: block; margin-bottom: 8px; }
-#oauth-client-id { width: 100%; box-sizing: border-box; padding: 12px; border: 1px solid #aab8ad; border-radius: 10px; font: inherit; }
+#oauth-client-id, #oauth-sheet-url { width: 100%; box-sizing: border-box; margin-bottom: 16px; padding: 12px; border: 1px solid #aab8ad; border-radius: 10px; font: inherit; }
 #oauth-error { color: #a92323; }
 .oauth-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
 .oauth-actions button { padding: 10px 14px; border-radius: 9px; border: 1px solid #aab8ad; cursor: pointer; }
