@@ -6,7 +6,7 @@
 2. Trong Google Cloud Console, bật **Google Sheets API**, cấu hình OAuth consent screen và tạo OAuth Client ID loại **Web application**. Thêm origin chính xác của website (ví dụ `http://localhost:3000` và domain GitHub Pages) vào **Authorized JavaScript origins**. Nếu ứng dụng ở chế độ Testing, thêm tài khoản Google của bạn vào test users.
 3. Khi mở site, popup sẽ điền sẵn URL Google Sheet này. Nhập OAuth Client ID rồi bấm **Lưu và kết nối**.
 
-Ứng dụng lưu kế hoạch ở `Trang tính1!B1` và tiến độ ở `Trang tính1!B2`. Nếu bảng tính chưa có dữ liệu, lần kết nối đầu tiên chuyển dữ liệu cũ từ trình duyệt lên Sheets. Sau mỗi lần tải trang, popup sẽ xuất hiện để kết nối và cấp phiên truy cập mới. Client ID và ID bảng tính được giữ trong trình duyệt; không lưu access token hoặc mật khẩu vào mã nguồn.
+Ứng dụng lưu kế hoạch ở `Trang tính1!B1` và tiến độ ở `Trang tính1!B2`. Nếu bảng tính chưa có dữ liệu, lần kết nối đầu tiên chuyển dữ liệu cũ từ trình duyệt lên Sheets. Khi mở trang, ứng dụng tự thử khôi phục phiên Google; nếu cần thao tác, popup sẽ tự xuất hiện. Client ID và ID bảng tính được giữ trong trình duyệt; không lưu access token hoặc mật khẩu vào mã nguồn.
 
 Website tĩnh gồm hai trang:
 

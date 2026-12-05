@@ -59,16 +59,12 @@ let writeQueue = Promise.resolve();
 let sheetRange = "'Trang tính1'!A1:B2";
 let expiryTimer;
 let authAttempt = 0;
+let authFallbackTimer;
 
 function setConnectionState(connected) {
-  for (const id of ["#reconnect-google", "#connect-google"]) {
-    const button = document.querySelector(id);
-    if (button) button.hidden = connected;
-  }
   clearTimeout(expiryTimer);
   if (connected) {
     expiryTimer = setTimeout(() => {
-      setConnectionState(false);
       restoreGoogleSession();
     }, Math.max(0, tokenExpires - Date.now() - 60000));
   }
@@ -97,17 +93,29 @@ function connectGoogle({ silent = false } = {}) {
     return;
   }
   const attempt = ++authAttempt;
+  let answered = false;
+  clearTimeout(authFallbackTimer);
+  if (silent) authFallbackTimer = setTimeout(() => {
+    if (attempt === authAttempt && !answered) openClientDialog();
+  }, 8000);
   const client = google.accounts.oauth2.initTokenClient({
     client_id: clientId,
     scope: "https://www.googleapis.com/auth/spreadsheets",
-    error_callback: () => { if (attempt === authAttempt) setConnectionState(false); },
+    error_callback: () => {
+      if (attempt !== authAttempt) return;
+      answered = true;
+      clearTimeout(authFallbackTimer);
+      if (silent) openClientDialog();
+    },
     callback: async (result) => {
       if (attempt !== authAttempt) return;
-      if (result.error) { setConnectionState(false); showStatus(result.error); return; }
+      answered = true;
+      clearTimeout(authFallbackTimer);
+      if (result.error) { if (silent) openClientDialog(); else showStatus(result.error); return; }
       accessToken = result.access_token;
       tokenExpires = Date.now() + (result.expires_in || 3600) * 1000;
       try { await resolveSheetRange(); await loadSheet(); setConnectionState(true); showStatus("Đã kết nối Google Sheets."); }
-      catch (error) { setConnectionState(false); showStatus(`Không đồng bộ được: ${error.message}`); }
+      catch (error) { if (silent) openClientDialog(); showStatus(`Không đồng bộ được: ${error.message}`); }
     },
   });
   client.requestAccessToken({ prompt: silent ? "none" : "" });
@@ -120,7 +128,8 @@ async function restoreGoogleSession() {
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
   if (!window.google?.accounts?.oauth2) {
-    showStatus("Không tải được Google. Bấm Kết nối Google Sheets để thử lại.");
+    openClientDialog();
+    showStatus("Không tải được dịch vụ đăng nhập Google. Hãy thử tải lại trang.");
     return;
   }
   connectGoogle({ silent: true });
@@ -442,9 +451,6 @@ async function start() {
     }
     plan = defaultPlan;
     createClientDialog();
-    document.querySelector("#reconnect-google")?.addEventListener("click", openClientDialog);
-    document.querySelector("#connect-google")?.addEventListener("click", openClientDialog);
-    document.querySelector("#change-client-id")?.addEventListener("click", openClientDialog);
     restoreGoogleSession();
   } catch (error) {
     showStatus(`Không mở được kế hoạch: ${error.message}`);
