@@ -5,43 +5,43 @@ const PLAN_KEY = "weekly-plan-tracker:plan";
 const DONE_KEY = "weekly-plan-tracker:done";
 const TIME_ZONE = "Asia/Ho_Chi_Minh";
 const BUNDLED_PLAN = {
-  version: 1,
+  version: 2,
   title: "Hôm nay",
   schedule: {
     monday: [
-      { id: "morning", time: "04:30–05:45", task: "PHP: đọc codebase, hiểu luồng request" },
+      { id: "php-backend", time: "Buổi sáng · 45–60 phút", task: "Học PHP/backend" },
       { id: "work", time: "08:15–17:00", task: "Đi làm" },
-      { id: "evening", time: "Buổi tối", task: "Nấu ăn, chuẩn bị cơm ngày mai" },
+      { id: "walk-rest", time: "Buổi tối", task: "Đi bộ 20 phút, nghỉ ngơi" },
     ],
     tuesday: [
-      { id: "morning", time: "04:30–05:45", task: "Tiếng Anh" },
+      { id: "english", time: "Buổi sáng · 45 phút", task: "Học tiếng Anh" },
       { id: "work", time: "08:15–17:00", task: "Đi làm" },
-      { id: "evening", time: "Buổi tối", task: "Nấu ăn, học tiếng Trung 20 phút" },
+      { id: "rest", time: "Buổi tối", task: "Nghỉ ngơi" },
     ],
     wednesday: [
-      { id: "morning", time: "04:30–05:45", task: "PHP: SQL, debugging, testing" },
+      { id: "recovery", time: "Buổi sáng", task: "Ngủ thêm hoặc vận động nhẹ" },
       { id: "work", time: "08:15–17:00", task: "Đi làm" },
-      { id: "evening", time: "Buổi tối", task: "Nấu ăn, nghỉ ngơi" },
+      { id: "chinese-rest", time: "Buổi tối", task: "Học tiếng Trung 20 phút, nghỉ ngơi" },
     ],
     thursday: [
-      { id: "morning", time: "04:30–05:45", task: "Tiếng Anh kỹ thuật" },
+      { id: "php-debugging", time: "Buổi sáng · 45–60 phút", task: "Học PHP: SQL và debugging" },
       { id: "work", time: "08:15–17:00", task: "Đi làm" },
-      { id: "evening", time: "Buổi tối", task: "Nấu ăn, học tiếng Trung 20 phút" },
+      { id: "english-light", time: "Buổi tối · 20 phút", task: "Học tiếng Anh nhẹ" },
     ],
     friday: [
-      { id: "morning", time: "04:30–05:45", task: "PHP: tổng kết kiến thức trong tuần" },
+      { id: "no-study", time: "Buổi sáng", task: "Không học, dành thời gian phục hồi" },
       { id: "work", time: "08:15–17:00", task: "Đi làm" },
-      { id: "evening", time: "Buổi tối", task: "Nghỉ ngơi" },
+      { id: "family-rest", time: "Buổi tối", task: "Nghỉ hoàn toàn, dành thời gian cho gia đình hoặc bạn bè" },
     ],
     saturday: [
-      { id: "morning", time: "04:30–05:45", task: "PHP/backend chuyên sâu 2 giờ" },
-      { id: "daytime", time: "08:15–17:00", task: "Tài chính cá nhân 1 giờ" },
-      { id: "evening", time: "Buổi tối", task: "Nghỉ ngơi, gặp bạn bè" },
+      { id: "deep-backend", time: "Buổi sáng · 2 giờ", task: "Học chuyên sâu Java/PHP backend" },
+      { id: "cook-tiktok", time: "Ban ngày · 1–2 giờ TikTok", task: "Nấu ăn, lên ý tưởng và quay TikTok" },
+      { id: "active-rest", time: "Buổi tối", task: "Vận động, đi chơi hoặc nghỉ ngơi" },
     ],
     sunday: [
-      { id: "morning", time: "04:30–05:45", task: "Tiếng Trung 1 giờ, tiếng Anh 45 phút" },
-      { id: "daytime", time: "08:15–17:00", task: "Mua và sơ chế thực phẩm" },
-      { id: "evening", time: "Buổi tối", task: "Tổng kết, chuẩn bị tuần mới" },
+      { id: "languages", time: "Buổi sáng", task: "Tiếng Anh 45 phút, tiếng Trung 20 phút" },
+      { id: "meal-prep", time: "Ban ngày", task: "Nấu ăn, mua và sơ chế thực phẩm" },
+      { id: "tiktok-review", time: "Buổi tối", task: "Chỉnh hoặc đăng TikTok tối đa 45 phút, tổng kết tuần" },
     ],
   },
 };
