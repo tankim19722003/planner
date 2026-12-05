@@ -442,29 +442,6 @@ function animatePage() {
   }
 }
 
-document.querySelector("#plan-file")?.addEventListener("change", async (event) => {
-  const [file] = event.target.files;
-  if (!file) return;
-  try {
-    const imported = validatePlan(JSON.parse(await file.text()));
-    await updateSheet(() => { plan = imported; });
-  } catch (error) {
-    showStatus(`Không import được: ${error.message}`);
-  } finally {
-    event.target.value = "";
-  }
-});
-
-document.querySelector("#restore-plan")?.addEventListener("click", () => {
-  updateSheet(() => { plan = defaultPlan; });
-});
-
-document.querySelector("#reset-all-data")?.addEventListener("click", () => {
-  const confirmed = window.confirm("Xóa toàn bộ tiến độ và khôi phục kế hoạch mẫu trên Google Sheets?");
-  if (!confirmed) return;
-  updateSheet(() => { doneState = {}; plan = defaultPlan; });
-});
-
 async function start() {
   try {
     try {

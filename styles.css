@@ -52,7 +52,8 @@ button, label, a { -webkit-tap-highlight-color: transparent; touch-action: manip
 }
 body[data-page="today"] .topbar,
 body[data-page="week"] .topbar,
-body[data-page="manage"] .topbar { justify-content: center; }
+body[data-page="manage"] .topbar,
+body[data-page="rules"] .topbar { justify-content: center; }
 .nav-links { display: flex; align-items: center; gap: 8px; }
 .nav-links a { padding: 9px 15px; border-radius: 999px; color: var(--muted); font-size: 0.9rem; font-weight: 600; text-decoration: none; }
 .nav-links a.active { color: var(--paper); background: var(--forest); }
@@ -230,3 +231,21 @@ button:focus-visible, a:focus-visible, label:focus-visible, input:focus-visible 
 #oauth-error { color: #a92323; }
 .oauth-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
 .oauth-actions button { padding: 10px 14px; border-radius: 9px; border: 1px solid #aab8ad; cursor: pointer; }
+
+.rules-section { padding: clamp(48px, 8vw, 104px) 0 110px; }
+.rules-heading { max-width: 720px; margin-bottom: 44px; }
+.rules-heading h1 { margin: 10px 0 12px; font-size: clamp(3.5rem, 8vw, 7rem); line-height: 1; }
+.rules-heading > p:last-child { color: var(--muted); font-size: 1.05rem; }
+.rules-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: stretch; }
+.rules-card { padding: clamp(24px, 4vw, 40px); border: 1px solid var(--line); border-radius: 28px; background: rgba(247, 244, 234, 0.86); box-shadow: 0 18px 50px rgba(23, 35, 31, 0.06); }
+.rules-card-mind { background: var(--forest); color: var(--paper); }
+.rules-card-heading { display: flex; align-items: center; gap: 18px; margin-bottom: 26px; }
+.rules-icon { display: grid; width: 56px; height: 56px; flex: none; place-items: center; border-radius: 18px; background: #dce8d7; color: var(--forest); font-size: 1.7rem; }
+.rules-card-mind .rules-icon { background: #e8dbb5; }
+.rules-number { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.7; }
+.rules-card h2 { margin: 4px 0 0; font-size: clamp(1.8rem, 3vw, 2.5rem); }
+.rules-card ul { margin: 0; padding: 0; list-style: none; }
+.rules-card li { position: relative; padding: 15px 0 15px 27px; border-top: 1px solid rgba(125, 145, 127, 0.24); line-height: 1.5; }
+.rules-card li::before { position: absolute; left: 0; content: "•"; color: #a6b887; font-size: 1.15rem; }
+.rules-card-mind li { border-color: rgba(255, 255, 255, 0.16); }
+@media (max-width: 760px) { .rules-grid { grid-template-columns: 1fr; } .rules-section { padding: 48px 0 80px; } }

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#13251f" />
+    <title>Rules · Kế hoạch của tôi</title>
+    <meta name="description" content="Những nguyên tắc chăm sóc sức khỏe và tinh thần." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <script src="asset-loader.js"></script>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
+  </head>
+  <body data-page="rules">
+    <main class="page-shell">
+      <nav class="topbar" aria-label="Điều hướng chính">
+        <div class="nav-links">
+          <a href="index.html">Hôm nay</a>
+          <a href="week.html">Cả tuần</a>
+          <a class="active" href="rules.html" aria-current="page">Rules</a>
+        </div>
+      </nav>
+
+      <section class="rules-section" aria-labelledby="rules-heading">
+        <header class="rules-heading">
+          <p class="kicker">Nhắc mình mỗi ngày</p>
+          <h1 id="rules-heading">Rules</h1>
+          <p>Những điều nhỏ giúp mình sống khỏe và nhẹ lòng hơn.</p>
+        </header>
+
+        <div class="rules-grid">
+          <section class="rules-card" aria-labelledby="health-heading">
+            <div class="rules-card-heading"><span class="rules-icon" aria-hidden="true">✳</span><div><span class="rules-number">01 / Cơ thể</span><h2 id="health-heading">Sức khỏe</h2></div></div>
+            <ul>
+              <li>Ngủ sớm.</li>
+              <li>Chỉ lướt TikTok vào Chủ nhật.</li>
+              <li>KM 2 tuần/lần.</li>
+              <li>Không ăn đồ không tốt cho bệnh bao tử.</li>
+              <li>Uống sữa.</li>
+              <li>Uống đủ 2 lít nước mỗi ngày.</li>
+              <li>Không uống nước đá.</li>
+              <li>Không dễ nổi nóng.</li>
+            </ul>
+          </section>
+
+          <section class="rules-card rules-card-mind" aria-labelledby="mind-heading">
+            <div class="rules-card-heading"><span class="rules-icon" aria-hidden="true">✦</span><div><span class="rules-number">02 / Tâm trí</span><h2 id="mind-heading">Tinh thần</h2></div></div>
+            <ul>
+              <li>Luôn nghĩ cách làm tốt hơn, thay vì so sánh và nghĩ tiêu cực về việc bị layoff.</li>
+              <li>Không đặt cảm xúc vui buồn của mình vào người khác.</li>
+              <li>Nghe nhạc tích cực.</li>
+              <li>Chơi guitar.</li>
+              <li>Đọc sách, chơi game.</li>
+              <li>Cho phép mua đồ dưới 200.000đ mỗi tháng.</li>
+            </ul>
+          </section>
+        </div>
+      </section>
+
+      <p id="import-status" class="toast" role="status" aria-live="polite"></p>
+    </main>
+  </body>
+</html>

@@ -12,7 +12,7 @@ Website tĩnh gồm hai trang:
 
 - `index.html`: kế hoạch đúng ngày hiện tại theo múi giờ Việt Nam.
 - `week.html`: tổng quan thứ Hai–Chủ Nhật, trạng thái từng việc và tỷ lệ hoàn thành.
-- `manage.html`: khôi phục kế hoạch mẫu hoặc import file JSON.
+- `rules.html`: hai nhóm nguyên tắc Sức khỏe và Tinh thần.
 
 Checkbox và kế hoạch được lưu trong Google Sheets sau khi kết nối.
 
