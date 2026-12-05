@@ -222,5 +222,12 @@ button:focus-visible, a:focus-visible, label:focus-visible, input:focus-visible 
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
-#client-id, #sheet-id { display: block; width: 100%; min-width: 0; margin: 8px 0 18px; padding: 12px; border: 1px solid #aab8ad; border-radius: 10px; font: inherit; }
+#oauth-dialog { width: min(440px, calc(100% - 32px)); padding: 28px; border: 0; border-radius: 18px; box-shadow: 0 16px 50px #13251f55; color: #13251f; }
+#oauth-dialog::backdrop { background: #13251f99; }
+#oauth-dialog h2 { margin: 0 0 18px; }
+#oauth-dialog label { display: block; margin-bottom: 8px; }
+#oauth-client-id { width: 100%; box-sizing: border-box; padding: 12px; border: 1px solid #aab8ad; border-radius: 10px; font: inherit; }
+#oauth-error { color: #a92323; }
+.oauth-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
+.oauth-actions button { padding: 10px 14px; border-radius: 9px; border: 1px solid #aab8ad; cursor: pointer; }
 #reconnect-google { margin: 16px 0; padding: 10px 16px; border: 1px solid #6a806f; border-radius: 10px; background: #fff; cursor: pointer; }

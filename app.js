@@ -74,7 +74,7 @@ async function sheetRequest(url, options = {}) {
 }
 
 function connectGoogle() {
-  if (!clientId || !sheetId) { showStatus("Nhập OAuth Client ID và ID Google Sheet trong trang Quản lý."); return; }
+  if (!clientId) { openClientDialog(); return; }
   if (!window.google?.accounts?.oauth2) { showStatus("Không tải được Google Identity Services."); return; }
   const client = google.accounts.oauth2.initTokenClient({
     client_id: clientId,
@@ -88,6 +88,46 @@ function connectGoogle() {
     },
   });
   client.requestAccessToken();
+}
+
+function openClientDialog() {
+  const dialog = document.querySelector("#oauth-dialog");
+  const input = document.querySelector("#oauth-client-id");
+  input.value = clientId;
+  dialog.showModal();
+  input.focus();
+}
+
+function createClientDialog() {
+  const dialog = document.createElement("dialog");
+  dialog.id = "oauth-dialog";
+  dialog.innerHTML = `
+    <form id="oauth-form" method="dialog">
+      <h2>Kết nối Google Sheets</h2>
+      <label for="oauth-client-id">OAuth Client ID</label>
+      <input id="oauth-client-id" type="text" autocomplete="off" required
+        placeholder="...apps.googleusercontent.com" />
+      <p id="oauth-error" role="alert" hidden>OAuth Client ID không hợp lệ.</p>
+      <div class="oauth-actions">
+        <button type="button" id="oauth-cancel">Hủy</button>
+        <button type="submit">Lưu và kết nối</button>
+      </div>
+    </form>`;
+  document.body.append(dialog);
+  const input = dialog.querySelector("#oauth-client-id");
+  const error = dialog.querySelector("#oauth-error");
+  dialog.querySelector("#oauth-cancel").addEventListener("click", () => dialog.close());
+  dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
+  input.addEventListener("input", () => { error.hidden = true; });
+  dialog.querySelector("#oauth-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const nextClient = input.value.trim();
+    if (!/^[\w.-]+\.apps\.googleusercontent\.com$/.test(nextClient)) { error.hidden = false; input.focus(); return; }
+    clientId = nextClient;
+    localStorage.setItem("weekly-plan-tracker:client-id", clientId);
+    dialog.close();
+    connectGoogle();
+  });
 }
 
 async function loadSheet() {
@@ -347,26 +387,15 @@ async function start() {
       defaultPlan = validatePlan(BUNDLED_PLAN);
     }
     plan = defaultPlan;
-    document.querySelector("#client-id")?.setAttribute("value", clientId);
-    document.querySelector("#sheet-id")?.setAttribute("value", sheetId);
+    createClientDialog();
     document.querySelector("#reconnect-google")?.addEventListener("click", connectGoogle);
-    showStatus(sheetId && clientId ? "Bấm Kết nối Google để tải dữ liệu." : "Thiết lập Google Sheets ở trang Quản lý để bắt đầu.");
+    document.querySelector("#connect-google")?.addEventListener("click", () => clientId ? connectGoogle() : openClientDialog());
+    document.querySelector("#change-client-id")?.addEventListener("click", openClientDialog);
+    if (clientId) showStatus("Bấm Kết nối Google để tải dữ liệu.");
+    else openClientDialog();
   } catch (error) {
     showStatus(`Không mở được kế hoạch: ${error.message}`);
   }
 }
 
 start();
-
-document.querySelector("#connect-google")?.addEventListener("click", () => {
-  const nextClient = document.querySelector("#client-id").value.trim();
-  const input = document.querySelector("#sheet-id").value.trim();
-  const nextSheet = input.match(/\/spreadsheets\/d\/([\w-]+)/)?.[1] || input;
-  if (!/^[\w.-]+\.apps\.googleusercontent\.com$/.test(nextClient) || !/^[\w-]+$/.test(nextSheet)) {
-    showStatus("OAuth Client ID hoặc ID Google Sheet không hợp lệ."); return;
-  }
-  clientId = nextClient; sheetId = nextSheet;
-  localStorage.setItem("weekly-plan-tracker:client-id", clientId);
-  localStorage.setItem("weekly-plan-tracker:sheet-id", sheetId);
-  connectGoogle();
-});
