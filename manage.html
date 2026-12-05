@@ -10,6 +10,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <script src="asset-loader.js"></script>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
   </head>
@@ -27,10 +28,21 @@
         <div class="manage-heading">
           <p class="kicker">Kế hoạch của tôi</p>
           <h1 id="manage-heading">Quản lý dữ liệu</h1>
-          <p>Chọn một thao tác bên dưới. Dữ liệu chỉ được lưu trên trình duyệt hiện tại.</p>
+          <p>Kế hoạch và tiến độ được lưu trong Google Sheets.</p>
         </div>
 
         <div class="manage-grid">
+          <article class="manage-card">
+            <div>
+              <h2>Google Sheets</h2>
+              <p>Bảng tính của bạn đã được chọn. Nhập OAuth Client ID để kết nối với tài khoản Google.</p>
+              <label for="client-id">OAuth Client ID</label>
+              <input id="client-id" type="text" autocomplete="off" placeholder="...apps.googleusercontent.com" />
+              <label for="sheet-id">ID hoặc URL Google Sheet</label>
+              <input id="sheet-id" type="text" autocomplete="off" placeholder="https://docs.google.com/spreadsheets/d/..." />
+            </div>
+            <button id="connect-google" class="manage-button" type="button">Lưu và kết nối Google</button>
+          </article>
           <article class="manage-card restore-card">
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4v6h6M5.6 15a7 7 0 1 0 1.3-7.8L4 10" /></svg>
             <div>

@@ -49,6 +49,85 @@ const BUNDLED_PLAN = {
 let defaultPlan;
 let plan;
 let toastTimer;
+let doneState = {};
+let accessToken = "";
+let tokenExpires = 0;
+let sheetId = "1ufs5q9e4jghKnwqpBTPgQmByX2xRVtvq9bdnbFLxg0Y";
+let clientId = localStorage.getItem("weekly-plan-tracker:client-id") || "";
+let writeQueue = Promise.resolve();
+const SHEET_RANGE = "'Trang tính1'!A1:B2";
+
+function sheetUrl() {
+  return `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(sheetId)}/values/${encodeURIComponent(SHEET_RANGE)}`;
+}
+
+async function sheetRequest(url, options = {}) {
+  const response = await fetch(url, {
+    ...options,
+    headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+  });
+  if (!response.ok) {
+    const payload = await response.json().catch(() => ({}));
+    throw new Error(payload.error?.message || `Google Sheets HTTP ${response.status}`);
+  }
+  return response.json();
+}
+
+function connectGoogle() {
+  if (!clientId || !sheetId) { showStatus("Nhập OAuth Client ID và ID Google Sheet trong trang Quản lý."); return; }
+  if (!window.google?.accounts?.oauth2) { showStatus("Không tải được Google Identity Services."); return; }
+  const client = google.accounts.oauth2.initTokenClient({
+    client_id: clientId,
+    scope: "https://www.googleapis.com/auth/spreadsheets",
+    callback: async (result) => {
+      if (result.error) { showStatus(result.error); return; }
+      accessToken = result.access_token;
+      tokenExpires = Date.now() + (result.expires_in || 3600) * 1000;
+      try { await loadSheet(); showStatus("Đã kết nối Google Sheets."); }
+      catch (error) { showStatus(`Không đồng bộ được: ${error.message}`); }
+    },
+  });
+  client.requestAccessToken();
+}
+
+async function loadSheet() {
+  const response = await sheetRequest(sheetUrl());
+  const rows = response.values || [];
+  const remotePlan = rows.find((row) => row[0] === "plan")?.[1];
+  const remoteDone = rows.find((row) => row[0] === "done")?.[1];
+  if (remotePlan) plan = validatePlan(JSON.parse(remotePlan));
+  else {
+    const saved = localStorage.getItem(PLAN_KEY);
+    plan = saved ? validatePlan(JSON.parse(saved)) : defaultPlan;
+  }
+  doneState = remoteDone ? JSON.parse(remoteDone) : readLegacyDone();
+  if (!doneState || typeof doneState !== "object" || Array.isArray(doneState)) throw new Error("Dữ liệu hoàn thành không hợp lệ.");
+  if (!remotePlan || !remoteDone) await persistSheet();
+  localStorage.removeItem(PLAN_KEY);
+  localStorage.removeItem(DONE_KEY);
+  render();
+}
+
+function persistSheet() {
+  if (!accessToken || Date.now() >= tokenExpires) return Promise.reject(new Error("Phiên Google đã hết hạn; hãy kết nối lại."));
+  const values = [["plan", JSON.stringify(plan)], ["done", JSON.stringify(doneState)]];
+  const targetUrl = `${sheetUrl()}?valueInputOption=RAW`;
+  const operation = writeQueue.catch(() => {}).then(() => sheetRequest(targetUrl, {
+    method: "PUT", body: JSON.stringify({ range: SHEET_RANGE, majorDimension: "ROWS", values }),
+  }));
+  writeQueue = operation;
+  return operation;
+}
+
+async function updateSheet(mutate) {
+  if (!accessToken || Date.now() >= tokenExpires) { showStatus("Hãy kết nối Google Sheets trước khi chỉnh sửa."); return; }
+  const previousPlan = plan;
+  const previousDone = { ...doneState };
+  mutate();
+  render();
+  try { await persistSheet(); return true; }
+  catch (error) { plan = previousPlan; doneState = previousDone; render(); showStatus(`Lưu thất bại: ${error.message}`); return false; }
+}
 
 function zonedToday() {
   const now = new Date();
@@ -100,19 +179,18 @@ function validatePlan(value) {
   return value;
 }
 
-function readDone() {
+function readLegacyDone() {
   try { return JSON.parse(localStorage.getItem(DONE_KEY)) || {}; }
   catch { return {}; }
 }
 
-function saveDone(done) { localStorage.setItem(DONE_KEY, JSON.stringify(done)); }
+function readDone() { return doneState; }
 
 function setCompleted(dateKey, itemId, completed) {
-  const done = readDone();
+  const done = doneState;
   const key = `${dateKey}:${itemId}`;
   if (completed) done[key] = true;
   else delete done[key];
-  saveDone(done);
 }
 
 function showStatus(message) {
@@ -150,8 +228,7 @@ function renderToday() {
     time.textContent = item.time;
 
     checkbox.addEventListener("change", () => {
-      setCompleted(date.key, item.id, checkbox.checked);
-      renderToday();
+      updateSheet(() => setCompleted(date.key, item.id, checkbox.checked));
     });
     label.append(number, text, time, checkbox);
     tasks.append(label);
@@ -203,8 +280,7 @@ function renderWeek() {
       const text = document.createElement("span");
       text.textContent = item.task;
       checkbox.addEventListener("change", () => {
-        setCompleted(date.key, item.id, checkbox.checked);
-        renderWeek();
+        updateSheet(() => setCompleted(date.key, item.id, checkbox.checked));
       });
       label.append(checkbox, text);
       list.append(label);
@@ -242,10 +318,7 @@ document.querySelector("#plan-file")?.addEventListener("change", async (event) =
   if (!file) return;
   try {
     const imported = validatePlan(JSON.parse(await file.text()));
-    localStorage.setItem(PLAN_KEY, JSON.stringify(imported));
-    plan = imported;
-    render();
-    showStatus(`Đã dùng kế hoạch từ ${file.name}.`);
+    await updateSheet(() => { plan = imported; });
   } catch (error) {
     showStatus(`Không import được: ${error.message}`);
   } finally {
@@ -254,20 +327,13 @@ document.querySelector("#plan-file")?.addEventListener("change", async (event) =
 });
 
 document.querySelector("#restore-plan")?.addEventListener("click", () => {
-  localStorage.removeItem(PLAN_KEY);
-  plan = defaultPlan;
-  render();
-  showStatus("Đã khôi phục kế hoạch mẫu.");
+  updateSheet(() => { plan = defaultPlan; });
 });
 
 document.querySelector("#reset-all-data")?.addEventListener("click", () => {
-  const confirmed = window.confirm("Xóa toàn bộ dấu check và kế hoạch đã import trên trình duyệt này?");
+  const confirmed = window.confirm("Xóa toàn bộ tiến độ và khôi phục kế hoạch mẫu trên Google Sheets?");
   if (!confirmed) return;
-  localStorage.removeItem(DONE_KEY);
-  localStorage.removeItem(PLAN_KEY);
-  plan = defaultPlan;
-  renderWeek();
-  showStatus("Đã xóa toàn bộ dữ liệu và khôi phục kế hoạch mẫu.");
+  updateSheet(() => { doneState = {}; plan = defaultPlan; });
 });
 
 async function start() {
@@ -280,12 +346,27 @@ async function start() {
       // shortcut: direct file:// access cannot fetch JSON; keep this fallback synchronized with plan.json.
       defaultPlan = validatePlan(BUNDLED_PLAN);
     }
-    const saved = localStorage.getItem(PLAN_KEY);
-    plan = saved ? validatePlan(JSON.parse(saved)) : defaultPlan;
-    render();
+    plan = defaultPlan;
+    document.querySelector("#client-id")?.setAttribute("value", clientId);
+    document.querySelector("#sheet-id")?.setAttribute("value", sheetId);
+    document.querySelector("#reconnect-google")?.addEventListener("click", connectGoogle);
+    showStatus(sheetId && clientId ? "Bấm Kết nối Google để tải dữ liệu." : "Thiết lập Google Sheets ở trang Quản lý để bắt đầu.");
   } catch (error) {
     showStatus(`Không mở được kế hoạch: ${error.message}`);
   }
 }
 
 start();
+
+document.querySelector("#connect-google")?.addEventListener("click", () => {
+  const nextClient = document.querySelector("#client-id").value.trim();
+  const input = document.querySelector("#sheet-id").value.trim();
+  const nextSheet = input.match(/\/spreadsheets\/d\/([\w-]+)/)?.[1] || input;
+  if (!/^[\w.-]+\.apps\.googleusercontent\.com$/.test(nextClient) || !/^[\w-]+$/.test(nextSheet)) {
+    showStatus("OAuth Client ID hoặc ID Google Sheet không hợp lệ."); return;
+  }
+  clientId = nextClient; sheetId = nextSheet;
+  localStorage.setItem("weekly-plan-tracker:client-id", clientId);
+  localStorage.setItem("weekly-plan-tracker:sheet-id", sheetId);
+  connectGoogle();
+});

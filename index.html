@@ -10,6 +10,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <script src="asset-loader.js"></script>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
   </head>
@@ -26,6 +27,7 @@
       <section class="today-work" aria-labelledby="tasks-heading">
         <h1 id="tasks-heading" class="visually-hidden">Kế hoạch trong ngày</h1>
         <div id="tasks" class="task-list"></div>
+        <button id="reconnect-google" type="button">Kết nối Google Sheets</button>
         <p id="empty-state" class="empty" hidden>Hôm nay chưa có việc nào.</p>
       </section>
 

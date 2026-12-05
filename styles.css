@@ -221,3 +221,6 @@ button:focus-visible, a:focus-visible, label:focus-visible, input:focus-visible 
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+#client-id, #sheet-id { display: block; width: 100%; min-width: 0; margin: 8px 0 18px; padding: 12px; border: 1px solid #aab8ad; border-radius: 10px; font: inherit; }
+#reconnect-google { margin: 16px 0; padding: 10px 16px; border: 1px solid #6a806f; border-radius: 10px; background: #fff; cursor: pointer; }

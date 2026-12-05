@@ -1,12 +1,20 @@
 # Kế hoạch hôm nay
 
+## Kết nối Google Sheets
+
+1. Bảng tính đã được cấu hình: https://docs.google.com/spreadsheets/d/1ufs5q9e4jghKnwqpBTPgQmByX2xRVtvq9bdnbFLxg0Y/edit (tab `Trang tính1`).
+2. Trong Google Cloud Console, bật **Google Sheets API**, cấu hình OAuth consent screen và tạo OAuth Client ID loại **Web application**. Thêm origin chính xác của website (ví dụ `http://localhost:3000` và domain GitHub Pages) vào **Authorized JavaScript origins**. Nếu ứng dụng ở chế độ Testing, thêm tài khoản Google của bạn vào test users.
+3. Vào trang Quản lý, nhập Client ID và URL bảng tính rồi bấm **Lưu và kết nối Google**. Chấp thuận quyền truy cập Sheets với tài khoản có quyền sửa bảng tính.
+
+Ứng dụng lưu kế hoạch ở `Trang tính1!B1` và tiến độ ở `Trang tính1!B2`. Nếu bảng tính chưa có dữ liệu, lần kết nối đầu tiên chuyển dữ liệu cũ từ trình duyệt lên Sheets. Sau mỗi lần tải trang, bấm **Kết nối Google Sheets** để cấp phiên truy cập mới. Client ID và ID bảng tính được giữ trong trình duyệt; không lưu access token hoặc mật khẩu vào mã nguồn.
+
 Website tĩnh gồm hai trang:
 
 - `index.html`: kế hoạch đúng ngày hiện tại theo múi giờ Việt Nam.
 - `week.html`: tổng quan thứ Hai–Chủ Nhật, trạng thái từng việc và tỷ lệ hoàn thành.
 - `manage.html`: khôi phục kế hoạch mẫu hoặc import file JSON.
 
-Checkbox và file JSON được import chỉ lưu trong `localStorage` của trình duyệt.
+Checkbox và kế hoạch được lưu trong Google Sheets sau khi kết nối.
 
 ## Chạy trên máy
 
