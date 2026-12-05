@@ -57,6 +57,22 @@ let sheetId = localStorage.getItem("weekly-plan-tracker:sheet-id") || DEFAULT_SH
 let clientId = localStorage.getItem("weekly-plan-tracker:client-id") || "";
 let writeQueue = Promise.resolve();
 let sheetRange = "'Trang tính1'!A1:B2";
+let expiryTimer;
+let authAttempt = 0;
+
+function setConnectionState(connected) {
+  for (const id of ["#reconnect-google", "#connect-google"]) {
+    const button = document.querySelector(id);
+    if (button) button.hidden = connected;
+  }
+  clearTimeout(expiryTimer);
+  if (connected) {
+    expiryTimer = setTimeout(() => {
+      setConnectionState(false);
+      restoreGoogleSession();
+    }, Math.max(0, tokenExpires - Date.now() - 60000));
+  }
+}
 
 function sheetUrl() {
   return `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(sheetId)}/values/${encodeURIComponent(sheetRange)}`;
@@ -74,21 +90,40 @@ async function sheetRequest(url, options = {}) {
   return response.json();
 }
 
-function connectGoogle() {
-  if (!clientId) { openClientDialog(); return; }
-  if (!window.google?.accounts?.oauth2) { showStatus("Không tải được Google Identity Services."); return; }
+function connectGoogle({ silent = false } = {}) {
+  if (!clientId) { if (!silent) openClientDialog(); return; }
+  if (!window.google?.accounts?.oauth2) {
+    if (!silent) showStatus("Không tải được Google Identity Services.");
+    return;
+  }
+  const attempt = ++authAttempt;
   const client = google.accounts.oauth2.initTokenClient({
     client_id: clientId,
     scope: "https://www.googleapis.com/auth/spreadsheets",
+    error_callback: () => { if (attempt === authAttempt) setConnectionState(false); },
     callback: async (result) => {
-      if (result.error) { showStatus(result.error); return; }
+      if (attempt !== authAttempt) return;
+      if (result.error) { setConnectionState(false); showStatus(result.error); return; }
       accessToken = result.access_token;
       tokenExpires = Date.now() + (result.expires_in || 3600) * 1000;
-      try { await resolveSheetRange(); await loadSheet(); showStatus("Đã kết nối Google Sheets."); }
-      catch (error) { showStatus(`Không đồng bộ được: ${error.message}`); }
+      try { await resolveSheetRange(); await loadSheet(); setConnectionState(true); showStatus("Đã kết nối Google Sheets."); }
+      catch (error) { setConnectionState(false); showStatus(`Không đồng bộ được: ${error.message}`); }
     },
   });
-  client.requestAccessToken();
+  client.requestAccessToken({ prompt: silent ? "none" : "" });
+}
+
+async function restoreGoogleSession() {
+  if (!clientId) { openClientDialog(); return; }
+  // The Identity Services script loads asynchronously, independently of app.js.
+  for (let i = 0; i < 40 && !window.google?.accounts?.oauth2; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  if (!window.google?.accounts?.oauth2) {
+    showStatus("Không tải được Google. Bấm Kết nối Google Sheets để thử lại.");
+    return;
+  }
+  connectGoogle({ silent: true });
 }
 
 async function resolveSheetRange() {
@@ -179,13 +214,13 @@ function persistSheet() {
 }
 
 async function updateSheet(mutate) {
-  if (!accessToken || Date.now() >= tokenExpires) { showStatus("Hãy kết nối Google Sheets trước khi chỉnh sửa."); return; }
+  if (!accessToken || Date.now() >= tokenExpires) { setConnectionState(false); showStatus("Hãy kết nối Google Sheets trước khi chỉnh sửa."); return; }
   const previousPlan = plan;
   const previousDone = { ...doneState };
   mutate();
   render();
   try { await persistSheet(); return true; }
-  catch (error) { plan = previousPlan; doneState = previousDone; render(); showStatus(`Lưu thất bại: ${error.message}`); return false; }
+  catch (error) { plan = previousPlan; doneState = previousDone; render(); setConnectionState(false); showStatus(`Lưu thất bại: ${error.message}`); return false; }
 }
 
 function zonedToday() {
@@ -410,7 +445,7 @@ async function start() {
     document.querySelector("#reconnect-google")?.addEventListener("click", openClientDialog);
     document.querySelector("#connect-google")?.addEventListener("click", openClientDialog);
     document.querySelector("#change-client-id")?.addEventListener("click", openClientDialog);
-    openClientDialog();
+    restoreGoogleSession();
   } catch (error) {
     showStatus(`Không mở được kế hoạch: ${error.message}`);
   }
