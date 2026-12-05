@@ -60,6 +60,17 @@ let sheetRange = "'Trang tính1'!A1:B2";
 let expiryTimer;
 let authAttempt = 0;
 let authFallbackTimer;
+const SESSION_KEY = "weekly-plan-tracker:google-session";
+
+function saveGoogleSession() {
+  sessionStorage.setItem(SESSION_KEY, JSON.stringify({ accessToken, tokenExpires, clientId, sheetId }));
+}
+
+function clearGoogleSession() {
+  accessToken = "";
+  tokenExpires = 0;
+  sessionStorage.removeItem(SESSION_KEY);
+}
 
 function setConnectionState(connected) {
   clearTimeout(expiryTimer);
@@ -114,8 +125,8 @@ function connectGoogle({ silent = false } = {}) {
       if (result.error) { if (silent) openClientDialog(); else showStatus(result.error); return; }
       accessToken = result.access_token;
       tokenExpires = Date.now() + (result.expires_in || 3600) * 1000;
-      try { await resolveSheetRange(); await loadSheet(); setConnectionState(true); showStatus("Đã kết nối Google Sheets."); }
-      catch (error) { if (silent) openClientDialog(); showStatus(`Không đồng bộ được: ${error.message}`); }
+      try { await resolveSheetRange(); await loadSheet(); saveGoogleSession(); setConnectionState(true); showStatus("Đã kết nối Google Sheets."); }
+      catch (error) { clearGoogleSession(); if (silent) openClientDialog(); showStatus(`Không đồng bộ được: ${error.message}`); }
     },
   });
   client.requestAccessToken({ prompt: silent ? "none" : "" });
@@ -123,6 +134,20 @@ function connectGoogle({ silent = false } = {}) {
 
 async function restoreGoogleSession() {
   if (!clientId) { openClientDialog(); return; }
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null");
+    if (saved?.clientId === clientId && saved.sheetId === sheetId && saved.tokenExpires > Date.now() + 60000) {
+      accessToken = saved.accessToken;
+      tokenExpires = saved.tokenExpires;
+      await resolveSheetRange();
+      await loadSheet();
+      setConnectionState(true);
+      return;
+    }
+  } catch {
+    // The cached token may have expired or been revoked. Request a new one below.
+  }
+  clearGoogleSession();
   // The Identity Services script loads asynchronously, independently of app.js.
   for (let i = 0; i < 40 && !window.google?.accounts?.oauth2; i++) {
     await new Promise((resolve) => setTimeout(resolve, 100));
@@ -184,6 +209,7 @@ function createClientDialog() {
       (nextSheet ? input : sheetInput).focus();
       return;
     }
+    if (clientId !== nextClient || sheetId !== nextSheet) clearGoogleSession();
     clientId = nextClient;
     sheetId = nextSheet;
     localStorage.setItem("weekly-plan-tracker:client-id", clientId);
